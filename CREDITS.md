@@ -20,3 +20,8 @@ Car photos are from Wikimedia Commons, used under their stated licences and load
 - **Ford Mustang S650 5.0 GT Race Red 02.jpg** by Ethan Llamas — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Ford_Mustang_S650_5.0_GT_Race_Red_02.jpg
 - **BMW M3 Competition (G80) IMG 1176.jpg** by Alexander-93 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_(G80)_IMG_1176.jpg
 - **Porsche 911, EMS 2024, Essen (P1032183).jpg** by Matti Blume — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Porsche_911,_EMS_2024,_Essen_(P1032183).jpg
+
+## 3D models
+
+- Ferrari 458 Italia model by vicent091036 (https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), via the three.js examples.
+- Lighting: Venice Sunset HDRI from Poly Haven (CC0), via the three.js examples.
