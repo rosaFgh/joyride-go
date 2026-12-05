@@ -35,6 +35,16 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .carpin .b{position:absolute;left:8px;top:15px;width:30px;height:17px;border-radius:5px;border:3px solid #fff;background:var(--pc)}
 .carpin .w{position:absolute;left:18px;top:17px;width:10px;height:13px;border-radius:2px;background:#1a2230}
 @keyframes pulse{50%{transform:scale(1.35);opacity:.2}}
+.carpin .ph{position:absolute;inset:3px;border-radius:50%;border:3px solid var(--rc);background:#211a27 center/cover no-repeat;box-shadow:0 3px 8px #0008}
+.photo{position:absolute;left:50%;top:44%;width:min(88vw,560px);transform:translate(-50%,-50%);border-radius:18px;overflow:hidden;border:5px solid var(--rc);box-shadow:0 20px 50px #000a;
+  animation:float 3s ease-in-out infinite;transition:left .9s ease-in,opacity .9s;display:none;background:#111}
+.photo.on{display:block}.photo img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.photo .fl{position:absolute;inset:0;background:radial-gradient(circle at 30% 60%,#fff8d6,transparent 45%),radial-gradient(circle at 70% 60%,#fff8d6,transparent 45%);opacity:0;pointer-events:none}
+.photo.wink .fl{animation:flash .45s 2}@keyframes flash{50%{opacity:.8}}
+.photo.gone{left:160%;opacity:0}
+@keyframes float{50%{transform:translate(-50%,calc(-50% - 8px))}}
+.credit{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;background:#000a;color:#fff}.credit a{color:#fff}
+.enc.photomode #three{display:none}.enc.photomode .catch{top:52%}
 .me{width:26px;height:26px;border-radius:50%;background:var(--pink);border:5px solid #fff;box-shadow:0 0 0 6px #ff2f8644}
 .leaflet-container{font-family:Barlow,sans-serif}
 .sheet{position:fixed;inset:0;z-index:700;background:var(--bg);display:none;flex-direction:column}
@@ -89,12 +99,14 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 <div class="sheet" id="garage" role="dialog" aria-label="Your garage">
   <header><h2 class="big">Your garage</h2><button id="closeGarage" type="button">Close</button></header>
   <div class="body"><p class="note" id="gsum"></p><div class="cards" id="cards"></div>
-  <p class="note" style="margin-top:20px">Values are indicative Australian figures (AUD, late 2026). Map data © OpenStreetMap contributors.</p></div>
+  <p class="note" style="margin-top:20px">Values are indicative Australian figures (AUD, late 2026). Map data © OpenStreetMap contributors.</p>
+  <details class="note"><summary>Photo credits</summary><ul id="credits"></ul></details></div>
 </div>
 
 <div class="enc" id="enc">
   <video id="cam" playsinline muted autoplay></video>
   <div id="three"></div>
+  <div class="photo" id="photo"><img id="pimg" alt="" referrerpolicy="no-referrer"><div class="fl"></div><div class="credit" id="pcred"></div></div>
   <div class="ehead"><div><div class="big" id="eName"></div><small id="eSub"></small></div><button id="run" type="button">Run</button></div>
   <div class="catch" id="catch" tabindex="0" role="button" aria-label="Tap when the ring hits gold">
     <div class="ringwrap"><div class="zone"></div><div class="core"></div><div class="ring" id="ring"></div></div>
@@ -127,6 +139,8 @@ const CARS=[
  {k:'mustang',n:'Ford Mustang GT',t:'coupe',z:'4.6 s',u:[66000,74000],app:'yes',appN:'FordPass',r:2,real:'Loud, visible and connected — FordPass alerts the owner, and a V8 Mustang is hard to hide.'},
  {k:'m3',n:'BMW M3 Competition',t:'sedan',z:'3.9 s',u:[130000,150000],app:'yes',appN:'My BMW',r:3,real:'My BMW shows location; keyless relay attacks are the main risk, so owners disable keyless or use a pouch.'},
  {k:'911',n:'Porsche 911 Carrera',t:'coupe',z:'4.1 s',u:[230000,260000],app:'yes',appN:'Porsche Connect + tracking',r:4,real:'Porsche offers a factory Vehicle Tracking System with 24/7 monitoring. Rare cars are hard to sell on — everyone notices.'}];
+const PHOTO={"hilux": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Toyota_HiLux_GR_Sport_1X7A7281.jpg/1280px-Toyota_HiLux_GR_Sport_1X7A7281.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Alexander-93", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Toyota_HiLux_GR_Sport_1X7A7281.jpg"}, "landcruiser": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/2021_Toyota_Land_Cruiser_300_3.4_ZX_%28Colombia%29_front_view_04.png/1280px-2021_Toyota_Land_Cruiser_300_3.4_ZX_%28Colombia%29_front_view_04.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Autosdeprimera", "l": "CC BY 3.0", "p": "https://commons.wikimedia.org/wiki/File:2021_Toyota_Land_Cruiser_300_3.4_ZX_(Colombia)_front_view_04.png"}, "ranger": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Ford_Ranger_Wildtrak_%28T6%2C_P375%29_1X7A6170.jpg/1280px-Ford_Ranger_Wildtrak_%28T6%2C_P375%29_1X7A6170.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Alexander Migl", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Ford_Ranger_Wildtrak_(T6,_P375)_1X7A6170.jpg"}, "commodore": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/2013_Holden_Commodore_%28VF_MY14%29_SS_V_Redline_sedan_%2815184880261%29.jpg/1280px-2013_Holden_Commodore_%28VF_MY14%29_SS_V_Redline_sedan_%2815184880261%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "FotoSleuth", "l": "CC BY 2.0", "p": "https://commons.wikimedia.org/wiki/File:2013_Holden_Commodore_(VF_MY14)_SS_V_Redline_sedan_(15184880261).jpg"}, "patrol": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/NISSAN_PATROL_Y62_China_%282%29.jpg/1280px-NISSAN_PATROL_Y62_China_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Dinkun Chen", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:NISSAN_PATROL_Y62_China_(2).jpg"}, "cx-5": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/2022_Mazda_CX-5_2.0_front.jpg/1280px-2022_Mazda_CX-5_2.0_front.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "ShangTW", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2022_Mazda_CX-5_2.0_front.jpg"}, "corolla": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/2023_Toyota_Corolla_Hybrid_%28E210%29_hatchback_IMG_9877.jpg/1280px-2023_Toyota_Corolla_Hybrid_%28E210%29_hatchback_IMG_9877.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Alexander-93", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2023_Toyota_Corolla_Hybrid_(E210)_hatchback_IMG_9877.jpg"}, "i30": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/2024_Hyundai_i30_%28PD%29_DSC_8545.jpg/1280px-2024_Hyundai_i30_%28PD%29_DSC_8545.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Alexander Migl", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2024_Hyundai_i30_(PD)_DSC_8545.jpg"}, "sportage": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/2023_Kia_Sportage_%28NQ5%29_in_White%2C_front_left.jpg/1280px-2023_Kia_Sportage_%28NQ5%29_in_White%2C_front_left.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Benespit", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2023_Kia_Sportage_(NQ5)_in_White,_front_left.jpg"}, "mg zs": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/2021_MG_ZS_Exclusive_T-GDi_Automatic_1.0_Front.jpg/1280px-2021_MG_ZS_Exclusive_T-GDi_Automatic_1.0_Front.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Vauxford", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2021_MG_ZS_Exclusive_T-GDi_Automatic_1.0_Front.jpg"}, "atto 3": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/BYD_Atto_3_front-left.jpg/1280px-BYD_Atto_3_front-left.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Hubert Berberich (HubiB)", "l": "CC BY 4.0", "p": "https://commons.wikimedia.org/wiki/File:BYD_Atto_3_front-left.jpg"}, "model y": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Tesla_Model_Y_Standard_front_view_dllu.jpg/1280px-Tesla_Model_Y_Standard_front_view_dllu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Dllu", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Tesla_Model_Y_Standard_front_view_dllu.jpg"}, "golf": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Volkswagen_Golf_VIII_GTI_Facelift_DSC_7803.jpg/1280px-Volkswagen_Golf_VIII_GTI_Facelift_DSC_7803.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Alexander Migl", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Volkswagen_Golf_VIII_GTI_Facelift_DSC_7803.jpg"}, "wrx": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/2022_Subaru_WRX%2C_front_right%2C_06-19-2023.jpg/1280px-2022_Subaru_WRX%2C_front_right%2C_06-19-2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "MercurySable99", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2022_Subaru_WRX,_front_right,_06-19-2023.jpg"}, "type r": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/2024_Honda_Civic_Type_R_FL5_in_Championship_White%2C_front_left%2C_06-30-2024.jpg/1280px-2024_Honda_Civic_Type_R_FL5_in_Championship_White%2C_front_left%2C_06-30-2024.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Ethan Llamas", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:2024_Honda_Civic_Type_R_FL5_in_Championship_White,_front_left,_06-30-2024.jpg"}, "mustang": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Ford_Mustang_S650_5.0_GT_Race_Red_02.jpg/1280px-Ford_Mustang_S650_5.0_GT_Race_Red_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Ethan Llamas", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Ford_Mustang_S650_5.0_GT_Race_Red_02.jpg"}, "m3": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/BMW_M3_Competition_%28G80%29_IMG_1176.jpg/1280px-BMW_M3_Competition_%28G80%29_IMG_1176.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Alexander-93", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:BMW_M3_Competition_(G80)_IMG_1176.jpg"}, "911": {"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Porsche_911%2C_EMS_2024%2C_Essen_%28P1032183%29.jpg/1280px-Porsche_911%2C_EMS_2024%2C_Essen_%28P1032183%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail", "a": "Matti Blume", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Porsche_911,_EMS_2024,_Essen_(P1032183).jpg"}};
+const small=u=>u.replace(/\/1280px-/,'/330px-');
 const RAR=[{n:'Common',c:'var(--r0)',xp:100,p:.9,sp:1.5},{n:'Uncommon',c:'var(--r1)',xp:200,p:.8,sp:1.3},{n:'Rare',c:'var(--r2)',xp:400,p:.65,sp:1.1},{n:'Epic',c:'var(--r3)',xp:800,p:.5,sp:.95},{n:'Legendary',c:'var(--r4)',xp:1500,p:.4,sp:.8}];
 const PAINT=['#e8e8ea','#1c1c22','#c62828','#1565c0','#f9a825','#2e7d32','#ff6d00','#6a1b9a','#90a4ae','#00897b','#ad1457'];
 const CATCH_M=60,CELL=.002,SLOT=600000;
@@ -173,7 +187,7 @@ function spawnsAround(){const slot=Math.floor(Date.now()/SLOT),cx=Math.floor(me.
 function refreshSpawns(){if(!me)return;const list=spawnsAround(),keep=new Set(list.map(s=>s.id));
   for(const [id,m] of pins)if(!keep.has(id)){map.removeLayer(m);pins.delete(id)}
   for(const s of list)if(!pins.has(s.id)){const c=CARS[s.ci],R=RAR[c.r];
-    const m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:`<div class="carpin" style="--rc:${R.c};--pc:${s.pc}"><div class="gl"></div><div class="b"></div><div class="w"></div></div>`,iconSize:[46,46],iconAnchor:[23,23]}),title:c.n+' ('+R.n+')',keyboard:true}).addTo(map);
+    const m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:'',html:PHOTO[c.k]?`<div class="carpin" style="--rc:${R.c}"><div class="gl"></div><div class="ph" style="background-image:url('${small(PHOTO[c.k].u)}')"></div></div>`:`<div class="carpin" style="--rc:${R.c};--pc:${s.pc}"><div class="gl"></div><div class="b"></div><div class="w"></div></div>`,iconSize:[46,46],iconAnchor:[23,23]}),title:c.n+' ('+R.n+')',keyboard:true}).addTo(map);
     m.on('click',()=>tryCatch(s));pins.set(s.id,m)}}
 setInterval(refreshSpawns,30000);
 function tryCatch(s){if(!me)return;const d=map.distance(me,[s.lat,s.lng]),c=CARS[s.ci];
@@ -280,23 +294,28 @@ function encounter(s){
   const c=CARS[s.ci],R=RAR[c.r];cur={s,c};tries=3;locked=false;
   $('enc').classList.add('on');$('result').classList.remove('on');$('catch').style.display='';$('cmsg').style.display='';
   $('eName').textContent=c.n;$('eSub').textContent=`${R.n} · ${tries} lock-ons left`;$('enc').style.setProperty('--rc',R.c);$('ring').style.setProperty('--rc',R.c);
-  $('cmsg').textContent='TAP WHEN THE RING HITS GOLD';camOn();show3d(c,s.pc);
+  $('cmsg').textContent='TAP WHEN THE RING HITS GOLD';camOn();showCar(c,s.pc);
   t0=performance.now();cancelAnimationFrame(raf);const loop=now=>{const p=((now-t0)/1000*R.sp*.6)%1;$('ring').style.transform=`scale(${1-p*.8})`;raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop);
   setTimeout(()=>$('catch').focus({preventScroll:true}),50)}
-function closeEnc(){cancelAnimationFrame(raf);cancelAnimationFrame(loop3);camOff();$('enc').classList.remove('on');cur=null}
+function showCar(c,pc){const ph=PHOTO[c.k],box=$('photo'),en=$('enc');box.classList.remove('gone','wink','on');en.classList.remove('photomode');
+  if(!ph){show3d(c,pc);return}
+  const im=$('pimg');im.onload=()=>{box.classList.add('on');en.classList.add('photomode');void box.offsetWidth;box.classList.add('wink')};
+  im.onerror=()=>{box.classList.remove('on');en.classList.remove('photomode');show3d(c,pc)};im.src=ph.u;
+  $('pcred').innerHTML=`Photo: ${esc(ph.a)} · <a href="${esc(ph.p)}" target="_blank" rel="noopener">${esc(ph.l)}</a> · Wikimedia Commons`}
+function closeEnc(){$('photo').classList.remove('on','gone');$('enc').classList.remove('photomode');cancelAnimationFrame(raf);cancelAnimationFrame(loop3);camOff();$('enc').classList.remove('on');cur=null}
 function popup(t){const p=$('pop');p.textContent=t;p.classList.remove('on');void p.offsetWidth;p.classList.add('on')}
 async function attempt(){
   if(!cur||locked)return;locked=true;const R=RAR[cur.c.r],sc=parseFloat(($('ring').style.transform.match(/scale\(([\d.]+)/)||[])[1]||1);
   const q=sc<=.36&&sc>=.24?'Excellent':sc<=.52&&sc>=.2?'Great':sc<=.66?'Nice':'Miss';const chance=q==='Miss'?0:Math.min(.98,R.p+({Excellent:.35,Great:.2,Nice:0})[q]);
   popup(q+(q==='Miss'?'':'!'));await new Promise(r=>setTimeout(r,900));if(!cur)return;
   if(Math.random()<chance){cancelAnimationFrame(raf);caught(q)}
-  else{tries--;if(tries<=0){cancelAnimationFrame(raf);driveOff=true;popup('It drove off!');S.got[cur.s.id]=1;save();removePin(cur.s.id);setTimeout(closeEnc,1700)}
+  else{tries--;if(tries<=0){cancelAnimationFrame(raf);driveOff=true;$('photo').classList.add('gone');popup('It drove off!');S.got[cur.s.id]=1;save();removePin(cur.s.id);setTimeout(closeEnc,1700)}
     else{$('eSub').textContent=`${R.n} · ${tries} lock-on${tries>1?'s':''} left`;$('cmsg').textContent=q==='Miss'?'TOO EARLY — WAIT FOR GOLD':'IT SLIPPED FREE! TRY AGAIN';locked=false}}}
 function removePin(id){const m=pins.get(id);if(m){map.removeLayer(m);pins.delete(id)}}
 function caught(q){
   const {s,c}=cur,R=RAR[c.r],isNew=!S.catches.some(x=>x.k===c.k),xp=R.xp+({Excellent:150,Great:75,Nice:0})[q]+(isNew?500:0),lv0=level(S.xp).l;
   S.xp+=xp;S.got[s.id]=1;const keys=Object.keys(S.got);if(keys.length>800)for(const k of keys.slice(0,keys.length-800))delete S.got[k];
-  S.catches.unshift({k:c.k,n:c.n,r:c.r,v:Math.round((c.u[0]+c.u[1])/2),q,at:Date.now(),th:snap()});S.catches=S.catches.slice(0,150);save();removePin(s.id);renderLevel();
+  S.catches.unshift({k:c.k,n:c.n,r:c.r,v:Math.round((c.u[0]+c.u[1])/2),q,at:Date.now(),th:PHOTO[c.k]?small(PHOTO[c.k].u):snap()});S.catches=S.catches.slice(0,150);save();removePin(s.id);renderLevel();
   popup(`CAUGHT! +${xp} XP`);$('catch').style.display='none';$('cmsg').style.display='none';
   const lv1=level(S.xp).l;
   $('result').innerHTML=`<span class="rar" style="--rc:${R.c}">${R.n.toUpperCase()}</span>${isNew?' <span class="rar" style="--rc:var(--sun)">NEW</span>':''}
@@ -315,10 +334,11 @@ $('run').onclick=closeEnc;
 // ---------- garage ----------
 function openGarage(){const cs=S.catches,kinds=new Set(cs.map(c=>c.k));
   $('gsum').textContent=cs.length?`${cs.length} caught · ${kinds.size} of ${CARS.length} models · garage value ${money(cs.reduce((a,c)=>a+c.v,0))}`:'Nothing yet — walk around and catch your first car.';
-  $('cards').innerHTML=cs.map(c=>{const R=RAR[c.r]||RAR[0],th=typeof c.th==='string'&&c.th.startsWith('data:image/jpeg;base64,')?c.th:'';return `<div class="cc" style="--rc:${R.c}"><img alt="" ${th?`src="${th}"`:''}><div><b>${esc(c.n)}</b><span class="rar" style="--rc:${R.c};font-size:11px;padding:1px 6px">${R.n}</span> <span>${money(c.v)}</span></div></div>`}).join('');
+  $('cards').innerHTML=cs.map(c=>{const R=RAR[c.r]||RAR[0],th=typeof c.th==='string'&&(c.th.startsWith('data:image/jpeg;base64,')||c.th.startsWith('https://thumb.wikimedia.org/'))?c.th:'';return `<div class="cc" style="--rc:${R.c}"><img alt="" referrerpolicy="no-referrer" ${th?`src="${esc(th)}"`:''}><div><b>${esc(c.n)}</b><span class="rar" style="--rc:${R.c};font-size:11px;padding:1px 6px">${R.n}</span> <span>${money(c.v)}</span></div></div>`}).join('');
   $('garage').classList.add('on')}
 $('garageBtn').onclick=openGarage;$('closeGarage').onclick=()=>$('garage').classList.remove('on');
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('enc').classList.contains('on'))closeEnc();else $('garage').classList.remove('on')}});
+$('credits').innerHTML=CARS.filter(c=>PHOTO[c.k]).map(c=>{const p=PHOTO[c.k];return `<li>${esc(c.n)}: ${esc(p.a)}, <a style="color:var(--teal)" href="${esc(p.p)}" target="_blank" rel="noopener">${esc(p.l)}</a></li>`}).join('');
 renderLevel();
 }
 </script>
