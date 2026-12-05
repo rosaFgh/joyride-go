@@ -104,6 +104,11 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:var(--panel);c
 .boost{width:150px;height:150px;border-radius:50%;font:26px Anton,sans-serif;background:radial-gradient(circle at 35% 30%,#9ff,var(--teal) 50%,#0b8e83);color:#04201d;border:5px solid #fff;touch-action:manipulation}
 .crewpick{display:grid;gap:10px;width:min(92vw,420px)}.crewpick button{min-height:70px;text-align:left;display:flex;align-items:center;gap:12px;font-size:17px}
 .crewpick i{width:34px;height:34px;border-radius:50%;background:var(--cc);flex:none;border:3px solid #fff}
+.pad{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:520;display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px}
+.pad.on{display:grid}.pad{pointer-events:none}.pad button{pointer-events:auto;min-height:0;padding:0;border-radius:12px;background:#211a27e6;font-size:20px}.pad .c{grid-column:2;grid-row:2;font-size:11px}
+.demobar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translateX(-50%);z-index:520;background:var(--gold);color:#1a0d10;font-weight:700;font-size:13px;border-radius:999px;padding:4px 12px;display:none;white-space:nowrap}
+.demobar.on{display:block}
+#demoBtn.on{background:var(--gold);color:#1a0d10;border-color:var(--gold)}
 .leaflet-container{font-family:Barlow,sans-serif}
 @media(prefers-reduced-motion:reduce){.carpin .gl,.reticle::after{animation:none}}
 </style>
@@ -111,7 +116,7 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:var(--panel);c
 <body>
 <div id="map" aria-label="Map"></div>
 <div class="top">
-  <div class="logo big">Joyride <span>GO</span> <small>v6</small></div>
+  <div class="logo big">Joyride <span>GO</span> <small>v7</small></div>
   <span class="chip" id="wx" hidden></span>
   <div class="lvl"><b id="lvT">Level 1</b> · <span id="xpT" style="font-size:13px">0 XP</span><div class="bar"><i id="xpB"></i></div></div>
 </div>
@@ -119,13 +124,15 @@ textarea{width:100%;min-height:90px;border-radius:12px;background:var(--panel);c
   <button id="recenter" type="button" aria-label="Centre on me">◎</button>
   <button id="bagBtn" type="button" aria-label="Bag">Bag</button>
   <button id="resBtn" type="button" aria-label="Research">Jobs</button>
-  <button id="demoBtn" type="button" aria-label="Demo walk" title="Demo walk">Walk</button>
+  <button id="demoBtn" type="button" aria-label="Demo walk on or off" title="Demo walk">Demo</button>
 </div>
 <div class="dock">
   <div><span class="chip" id="hornT" hidden></span></div>
   <button class="ball" id="menuBtn" type="button" aria-label="Menu">MENU</button>
   <div class="near" id="near" aria-label="Cars nearby"></div>
 </div>
+<div class="demobar" id="demobar">DEMO WALK · tap the map or use the arrows</div>
+<div class="pad" id="pad" aria-label="Walk controls"><button type="button" data-d="0,1" style="grid-column:2;grid-row:1" aria-label="North">▲</button><button type="button" data-d="-1,0" style="grid-column:1;grid-row:2" aria-label="West">◀</button><button type="button" class="c" id="padSpeed">WALK</button><button type="button" data-d="1,0" style="grid-column:3;grid-row:2" aria-label="East">▶</button><button type="button" data-d="0,-1" style="grid-column:2;grid-row:3" aria-label="South">▼</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="sheet" id="sheet" role="dialog"><header><h2 class="big" id="shT"></h2><button id="shX" type="button">Close</button></header><div class="body" id="shB"></div></div>
@@ -222,23 +229,35 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribu
   .on('tileload',()=>{tileOk=true}).on('tileerror',()=>{if(!tileOk&&!tileWarned){tileWarned=true;setTimeout(()=>toast('Map tiles are blocked here. Open the hosted https link to see streets.'),800)}}).addTo(map);
 let me=null,meMk=null,rangeC=null,demo=false,follow=true,lastFix=null;
 function setMe(ll,fromGps){const p=L.latLng(ll);
-  if(me){const d=map.distance(me,p),dt=lastFix?(Date.now()-lastFix)/1000:1;if(d>2&&d<400&&(!fromGps||d/dt<7))walked(d)}
+  if(me){const d=map.distance(me,p),dt=lastFix?(Date.now()-lastFix)/1000:1;if(d<400&&(fromGps?(d>2&&d/dt<7):d>0))walked(d)}
   me=p;lastFix=Date.now();
   if(!meMk){meMk=L.marker(me,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,zIndexOffset:1000}).addTo(map);rangeC=L.circle(me,{radius:CATCH_M,color:'#2fd3c3',weight:2,dashArray:'6 6',fillOpacity:.1,interactive:false}).addTo(map);getWeather()}
-  meMk.setLatLng(me);rangeC.setLatLng(me);if(follow)map.panTo(me,{animate:true});refresh()}
+  meMk.setLatLng(me);rangeC.setLatLng(me);if(follow)map.panTo(me,{animate:!walkTo});if(Date.now()-lastRef>500){lastRef=Date.now();refresh()}}
+let lastRef=0,lastSave=0;
 function startGps(){if(!navigator.geolocation){demoOn();return}
   navigator.geolocation.watchPosition(p=>{if(!demo)setMe([p.coords.latitude,p.coords.longitude],true)},()=>{if(!me){toast('Location is off — Demo walk is on. Tap the map to move.');demoOn()}},{enableHighAccuracy:true,maximumAge:4000,timeout:15000})}
-function demoOn(){demo=true;$('demoBtn').style.borderColor='var(--gold)';if(!me)setMe(map.getCenter())}
+function demoOn(){demo=true;$('demoBtn').classList.add('on');$('pad').classList.add('on');$('demobar').classList.add('on');if(!me)setMe(map.getCenter())}
+function demoOff(){demo=false;walkTo=null;$('demoBtn').classList.remove('on');$('pad').classList.remove('on');$('demobar').classList.remove('on')}
+let walkTo=null,walkLoop=0,spd=1;const SPEEDS=[['WALK',1.6],['JOG',3.5],['RUN',6]];
+function stepToward(){cancelAnimationFrame(walkLoop);let last=performance.now();const f=now=>{if(!walkTo||!demo||!me)return;const dt=Math.min(.1,(now-last)/1000);last=now;
+  const d=map.distance(me,walkTo),v=SPEEDS[spd][1]*4*dt;if(d<=v){setMe(walkTo);walkTo=null;return}
+  const k=v/d;setMe([me.lat+(walkTo.lat-me.lat)*k,me.lng+(walkTo.lng-me.lng)*k]);walkLoop=requestAnimationFrame(f)};walkLoop=requestAnimationFrame(f)}
+let held=null,heldT=0;
+function nudge(dx,dy){if(!me)return;follow=true;const m=SPEEDS[spd][1]*4*.25,lat=me.lat+dy*m/111320,lng=me.lng+dx*m/(111320*Math.cos(me.lat*Math.PI/180));walkTo=null;setMe([lat,lng])}
+document.querySelectorAll('#pad [data-d]').forEach(b=>{const [dx,dy]=b.dataset.d.split(',').map(Number);
+  const start=e=>{e.preventDefault();nudge(dx,dy);clearInterval(heldT);heldT=setInterval(()=>nudge(dx,dy),250)};const stop=()=>clearInterval(heldT);
+  b.addEventListener('pointerdown',start);b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop)});
+$('padSpeed').onclick=()=>{spd=(spd+1)%SPEEDS.length;$('padSpeed').textContent=SPEEDS[spd][0];toast('Demo speed: '+SPEEDS[spd][0].toLowerCase()+' (sped up 4× for testing)')};
 map.on('dragstart',()=>{follow=false});
-map.on('click',e=>{if(demo){follow=true;setMe(e.latlng)}});
+map.on('click',e=>{if(demo){follow=true;walkTo=e.latlng;stepToward()}});
 $('recenter').onclick=()=>{follow=true;if(me)map.setView(me,17)};
-$('demoBtn').onclick=()=>{if(demo){demo=false;$('demoBtn').style.borderColor='';toast('Using your real GPS.')}else{demoOn();toast('Demo walk on: tap the map to move.')}};
+$('demoBtn').onclick=()=>{if(demo){demoOff();toast('Demo walk off — using your real GPS.')}else{demoOn();toast('Demo walk on: tap the map to walk there, or use the arrows. Walking counts toward keys and your buddy.')}};
 
 // ---------- walking: keys (eggs), buddy, km ----------
 function walked(m){const km=m/1000;S.km+=km;S.stats.km+=km;
   for(const inc of S.incs)if(inc.egg){const e=S.eggs.find(x=>x.id===inc.egg);if(e){e.done+=km;if(e.done>=e.km)hatch(inc,e)}}
   if(S.buddy){S.buddyKm+=km;if(S.buddyKm>=1){S.buddyKm-=1;const b=S.cars.find(c=>c.id===S.buddy);if(b){S.parts[b.k]=(S.parts[b.k]||0)+1;toast(`Your buddy ${b.n} found a part!`)}}}
-  save()}
+  if(Date.now()-lastSave>2000){lastSave=Date.now();save()}}
 function hatch(inc,e){S.eggs=S.eggs.filter(x=>x!==e);inc.egg=null;if(inc.uses>0){inc.uses--;if(inc.uses===0)S.incs=S.incs.filter(x=>x!==inc)}
   const tier=e.km>=10?[2,3,4]:e.km>=5?[1,2,3]:[0,1,2],pool=CARS.filter(c=>MODELS[c.k]&&tier.includes(c.r)),c=pool[Math.floor(Math.random()*pool.length)]||CARS.find(x=>MODELS[x.k]);
   const car=mkCar(c.k,c.n,c.r,{lv:20,chrome:Math.random()<1/40});car.iv=car.iv.map(v=>Math.max(v,10));S.cars.unshift(car);S.parts[c.k]=(S.parts[c.k]||0)+(e.km*2);S.cash+=e.km*150;S.stats.hatched++;S.seen[c.k]=1;
