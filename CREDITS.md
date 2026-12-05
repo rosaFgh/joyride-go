@@ -25,3 +25,6 @@ Car photos are from Wikimedia Commons, used under their stated licences and load
 
 - Ferrari 458 Italia model by vicent091036 (https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6), via the three.js examples.
 - Lighting: Venice Sunset HDRI from Poly Haven (CC0), via the three.js examples.
+- 2017 Ford Mustang GT model by IsaacOldton — CC BY 4.0 — https://sketchfab.com/3d-models/2017-ford-mustang-gt-7dfe5e8c4198432385f596a780c043a3
+- Tesla Model 3 model by OneSteven — CC BY-NC 4.0 (non-commercial) — https://sketchfab.com/3d-models/tesla-model-3-117d7dbdd6f94df9886c42995cdd06db
+- Tesla Model S model by OneSteven — CC BY-NC 4.0 (non-commercial) — https://sketchfab.com/3d-models/tesla-model-s-1360e3cf7323487eaba8ce94279229b6
