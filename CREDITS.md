@@ -28,3 +28,7 @@ Car photos are from Wikimedia Commons, used under their stated licences and load
 - 2017 Ford Mustang GT model by IsaacOldton — CC BY 4.0 — https://sketchfab.com/3d-models/2017-ford-mustang-gt-7dfe5e8c4198432385f596a780c043a3
 - Tesla Model 3 model by OneSteven — CC BY-NC 4.0 (non-commercial) — https://sketchfab.com/3d-models/tesla-model-3-117d7dbdd6f94df9886c42995cdd06db
 - Tesla Model S model by OneSteven — CC BY-NC 4.0 (non-commercial) — https://sketchfab.com/3d-models/tesla-model-s-1360e3cf7323487eaba8ce94279229b6
+
+- **Tesla Model 3 (2023) IMG 9488 (cropped).jpg** by Alexander-93 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Tesla_Model_3_(2023)_IMG_9488_(cropped).jpg
+- **Tesla Model S Plaid Autofrühling Ulm IMG 9278.jpg** by Alexander-93 — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Tesla_Model_S_Plaid_Autofr%C3%BChling_Ulm_IMG_9278.jpg
+- **Ferrari 458 Italia front view (Oct 5, 2025).jpg** by 茅野ふたば — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Ferrari_458_Italia_front_view_(Oct_5,_2025).jpg
